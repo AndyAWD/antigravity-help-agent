@@ -1,0 +1,13 @@
+{
+  "name": "antigravity-help",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Validation scripts for the AGY Help Assistant Antigravity plugin.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
