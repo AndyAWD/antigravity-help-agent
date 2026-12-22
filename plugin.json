@@ -1,17 +1,30 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "antigravity-help",
-  "version": "1.1.0",
-  "description": "Comprehensive knowledge base and help assistant for the entire Google Antigravity ecosystem (including Antigravity CLI, Antigravity IDE, Antigravity 2.0 Desktop, and Antigravity Python SDK) and Customization System (Skills, Rules, Plugins, Hooks, MCP).",
-  "author": "andyawd",
+  "displayName": "AGY Help Assistant",
+  "version": "2.0.0",
+  "description": "Evidence-backed help agent and skill for Google Antigravity usage, spec verification, customization review, and local troubleshooting.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Verify whether a Google Antigravity feature, flag, or UI behavior is officially supported",
+    "Review my plugin.json, SKILL.md, agent.md, hooks.json, or mcp_config.json against Antigravity specs",
+    "Diagnose my local Antigravity configuration, installed plugins, and skill loading issues"
+  ],
+  "author": {
+    "name": "AndyAWD",
+    "url": "https://github.com/AndyAWD"
+  },
+  "homepage": "https://github.com/AndyAWD/antigravity-help-agent",
+  "repository": "https://github.com/AndyAWD/antigravity-help-agent",
   "license": "MIT",
-  "homepage": "https://github.com/andyawd/antigravity-help-agent",
-  "repository": "https://github.com/andyawd/antigravity-help-agent.git",
   "keywords": [
     "antigravity",
     "agy",
     "assistant",
+    "help",
     "documentation",
-    "skills",
-    "agents"
+    "verification",
+    "troubleshooting",
+    "customizations"
   ]
 }
