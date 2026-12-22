@@ -2,15 +2,13 @@
 
 English | [繁體中文](README.zh-TW.md)
 
-An official knowledge base and help assistant plugin designed for the entire Google Antigravity (AGY) ecosystem and Customization System, offering a dedicated Agent and Skill.
+**AGY Help Assistant** is a read-only help agent and skill plugin for the Google Antigravity (AGY) ecosystem and Customization System.
 
-Comprehensive support across the three core platforms of Google Antigravity: Antigravity Command-Line Interface (CLI) (`agy`), Antigravity Integrated Development Environment (IDE), and Antigravity 2.0 Desktop Application.
-
-It covers Antigravity CLI, Antigravity IDE, Antigravity 2.0 Desktop, Python SDK (`google-antigravity`), and the Customization System (Skills, Rules, Plugins, Hooks, Model Context Protocol (MCP), Sidecars), built with the **Positive Affirmative Protocol (Evidence-First & Strict Ternary Output)** to eliminate hallucinations and deliver authoritative technical guidance.
+It supports Google Antigravity across all surfaces—Antigravity App, Antigravity Mobile (Android / iOS), Antigravity CLI (`agy`), IDE Extensions (VS Code, JetBrains, Visual Studio, Eclipse, Android Studio, Zed, Xcode, ACP), Antigravity IDE, and the Antigravity Python SDK (`google-antigravity`)—delivering direct, plain-language answers backed by behind-the-scenes verification against official docs and local runtime state.
 
 ## Installation
 
-Install the plugin globally using the Antigravity Command-Line Interface (CLI):
+Install the plugin globally using the Antigravity CLI:
 
 ```bash
 agy plugin install https://github.com/AndyAWD/antigravity-help-agent
@@ -18,12 +16,12 @@ agy plugin install https://github.com/AndyAWD/antigravity-help-agent
 
 ## Key Features
 
-1. **Seamless Cross-Platform Compatibility**: Fully compatible with Antigravity CLI terminal, IDE sidebar chat, and Antigravity 2.0 Chat Canvas.
-2. **Comprehensive Ecosystem Coverage**: Complete coverage across CLI, IDE, Desktop 2.0, Python SDK, and customization systems (Skills, Rules, Plugins, Hooks, MCP, Sidecars).
-3. **Positive Affirmative Protocol**: Strictly verifies inquiries across Evidence Anchors into a Strict Ternary Output (Documented Feature, Architectural Exclusion, Unspecified Edge Case), eliminating architectural hallucinations.
-4. **Premise Verification Protocol**: Prioritizes validating speculative UI mockups against documented specs rather than generating sycophantic assumptions.
-5. **Command Execution Guardrails**: Enforces a strict read-only whitelist for system commands, preventing unintended state modifications.
-6. **Flexible Invocation Workflows**: Switch interactively as a primary agent, dispatch as a background subagent, or invoke via dedicated slash commands.
+1. **Answer-First, Plain-Language Responses**: Leads directly with the answer, verdict, or actionable steps in the language you asked—keeping evidence verification strictly behind the scenes instead of dumping rigid audit templates or internal jargon.
+2. **Evidence-Backed Verification**: Checks assumptions, speculative UI mockups, flags, and config syntax against local built-in manuals, live `antigravity.google` docs (`.md` mirrors and JSON APIs), official GitHub repos, and read-only CLI inspection to prevent sycophantic hallucinations.
+3. **Four Everyday Workflows**: Covers product usage Q&A, feature/UI claim verification, customization authoring and review (`plugin.json`, `SKILL.md`, `agent.md`, `rules/`, `hooks.json`, `mcp_config.json`, `sidecars/`), and local environment troubleshooting.
+4. **Progressive-Disclosure Reference Architecture**: Keeps `agent.md` and `SKILL.md` concise and token-efficient while loading detailed source catalogs, schema checklists, and diagnostic commands on demand from `skills/agy-help/references/`.
+5. **Read-Only Advisor Guardrails**: Runs with `commandExecutionPolicy: sandbox` and strict read-only rules—never edits your files or runs state-changing commands, providing copy-pasteable fixes and exact commands instead.
+6. **Flexible Invocation**: Use `/agy-help` in any conversation, switch to the dedicated `agy-help` agent via `/agents` or `agy --agent agy-help`, or delegate verification tasks to it as a background subagent.
 
 ## Plugin Management
 
@@ -56,111 +54,99 @@ agy plugin install https://github.com/AndyAWD/antigravity-help-agent
 ```text
 antigravity-help-agent/
 ├── plugin.json
+├── package.json
 ├── LICENSE
 ├── README.md
 ├── README.zh-TW.md
+├── assets/
+│   └── logo.svg
 ├── agents/
 │   └── agy-help/
 │       └── agent.md
 ├── skills/
 │   └── agy-help/
-│       └── SKILL.md
-└── doc/
-    ├── question.md
-    ├── with-agy-help/
-    │   ├── transcript.txt
-    │   ├── screenshot_01.png
-    │   └── screenshot_02.png
-    └── without-agy-help/
-        ├── transcript.txt
-        ├── screenshot_01.png
-        ├── screenshot_02.png
-        ├── screenshot_03.png
-        ├── screenshot_04.png
-        └── screenshot_05.png
+│       ├── SKILL.md
+│       └── references/
+│           ├── customization-checklist.md
+│           ├── diagnostic-commands.md
+│           └── doc-sources.md
+└── tests/
+    └── plugin-validation.test.mjs
 ```
 
 ## Commands and Skills
 
-Once installed, trigger capabilities using natural language prompts or dedicated slash commands:
+Once installed and enabled, trigger the assistant naturally in chat or invoke it directly:
 
-### 1. Help Assistant Skill (agy-help Skill)
+### 1. Help Assistant Skill (`/agy-help`)
 
 ```text
-/antigravity-help:agy-help
+/agy-help
 ```
 
-- **When to Use**: When asking questions about Google Antigravity products, configuration schemas, customizations, or troubleshooting in any active conversation.
+- **When to Use**: When asking how an Antigravity feature works, checking whether a behavior or UI mockup actually exists, reviewing customization files, or troubleshooting local settings inside any active session.
 - **How It Works**:
-  1. Inspects local structured offline reference manuals (`cli.md`, `ide.md`, `app.md`, `sdk.md`, customization docs).
-  2. Runs whitelisted read-only diagnostic commands to introspect runtime environment.
-  3. Fetches live documentation from official sources (domain restricted to `antigravity.google` and official GitHub).
-  4. Formulates conclusions strictly within the Positive Affirmative Protocol (Documented Feature, Architectural Exclusion, or Unspecified Edge Case).
+  1. Loads only the relevant reference file from `skills/agy-help/references/` based on your question.
+  2. Verifies against official docs (`antigravity.google` / built-in manuals) or read-only local diagnostics before answering.
+  3. Responds directly with the answer, clear steps or fixes, and concise source links.
 
-### 2. Dedicated Help Agent (agy-help Agent)
+### 2. Dedicated Help Agent (`agy-help`)
 
 ```text
 /agents
 ```
 
-- **When to Use**: When switching to a dedicated help assistant profile or dispatching subagent consultations.
-- **How It Works**:
-  1. Type `/agents` to view and select `agy-help` from the agent switcher.
-  2. Dispatches as a background subagent within complex parent agent tasks to query ecosystem rules.
+Or launch directly from your terminal:
 
----
-
-## Case Study: Eliminating Architectural Hallucinations via Positive Affirmative Protocol
-
-The following real-world benchmark demonstrates how sycophantic hallucinations occur without architectural constraints, and how `agy-help` resolves them decisively through affirmative evidence anchoring.
-
-### Test Scenario & Hypothetical UI Mockup
-> Full prompt available in [`doc/question.md`](doc/question.md).
-
-Scenario: Two plugins installed (`antigravity-git-flow` and `antigravity-github-flow`), each containing a skill named `commit`.
-
-**User Query & Terminal Mockup:**
-```text
-Suppose I have installed antigravity-git-flow and antigravity-github-flow, and both contain a commit command. When I type /commit, will the menu display both /antigravity-git-flow:commit and /antigravity-github-flow:commit for me to select?
-
-      ▄▀▀▄        Antigravity CLI 1.1.27
-     ▀▀▀▀▀▀       anandydy529@gmail.com (Google AI Pro)
-    ▀▀▀▀▀▀▀▀      Gemini 3.8 Flash (High)
-   ▄▀▀    ▀▀▄     ~
-  ▄▀▀      ▀▀▄
-
-────────────────────────────────────
-> /commit
-────────────────────────────────────
-> /antigravity-git-flow:commit
-  /antigravity-github-flow:commit
+```bash
+agy --agent agy-help
 ```
 
----
+- **When to Use**: When you want a dedicated read-only Antigravity advisor session in the CLI or Antigravity App, or when letting a primary agent delegate Antigravity spec checks to a background subagent.
 
-### Execution Comparison & Benchmark
+## Usage Examples
 
-| Metric | Built-in Guide (`/antigravity-guide`) | `agy-help` Plugin |
-| :--- | :--- | :--- |
-| **Reasoning Efficiency** | 30+ tool calls, 130.8k tokens, attempted binary decompilation (`strings`/`nm`/`objdump`) | **1 reasoning cycle**, zero wasted tokens (30.1k tokens) |
-| **Premise Verification** | **Failed**: Accepted hypothetical UI mockup at face value | **Passed**: Verified UI mockup against official specs |
-| **Factual Accuracy** | **Sycophantic Hallucination**: Fabricated plugin namespacing (`/<plugin>:<skill>`) and multi-select matching | **Track 2 (Architectural Exclusion)**: Confirmed flat unique-key table and key overwriting |
-| **Mechanism Explanation** | Incorrectly claimed both would appear in TUI | Correctly identified that only the highest priority skill survives in the completion menu |
-| **Transcripts & Evidence** | Log: [`doc/without-agy-help/transcript.txt`](doc/without-agy-help/transcript.txt)<br>Screenshots: [`screenshot_01.png`](doc/without-agy-help/screenshot_01.png)–[`05.png`](doc/without-agy-help/screenshot_05.png) | Log: [`doc/with-agy-help/transcript.txt`](doc/with-agy-help/transcript.txt)<br>Screenshots: [`screenshot_01.png`](doc/with-agy-help/screenshot_01.png)–[`02.png`](doc/with-agy-help/screenshot_02.png) |
+### Example 1: Verifying a Hypothetical UI Behavior
 
-#### 1. Baseline Behavior without `agy-help` (Hallucination Control Group)
-- **Lack of Architectural Boundaries**: Failed to recognize that TUI slash commands do not support plugin name prefix keys.
-- **Uncontrolled Tool Exploration Loop (30+ calls, 130.8k tokens)**: The agent entered a loop attempting to decompile the binary (see [`doc/without-agy-help/transcript.txt`](doc/without-agy-help/transcript.txt)).
-- **Sycophantic Fabrication**: Gave a confident but incorrect answer (*"Yes, the result matches your mockup"*), inventing non-existent features.
+**Question**:
+> If two installed plugins both define a `commit` skill, will typing `/commit` show `/plugin-a:commit` and `/plugin-b:commit` for me to pick from?
 
-#### 2. Enhanced Behavior with `agy-help`
-- **Instant Precision**: Answered in a single cycle without exploratory probing (see [`doc/with-agy-help/transcript.txt`](doc/with-agy-help/transcript.txt)).
-- **Architectural Invariants**:
-  1. The TUI does not support plugin-prefixed slash commands.
-  2. The skill registry operates as a flat unique-key map; duplicate skill names are overwritten based on loading precedence, meaning only one candidate ever appears in autocomplete.
+**Expected Style of Reply**:
+> No. Antigravity exposes plugin skills directly as `/<skill-name>` (such as `/commit`), not with a `/<plugin>:<skill>` prefix. When two skills share the same `name`, the higher-priority skill overrides the lower-priority one, so only a single `/commit` command appears in the menu.
+>
+> > "If there are naming conflicts (e.g., two skills with the same name), the higher-priority customization overrides the lower-priority one."
+>
+> **Sources**: [Agent skills](https://antigravity.google/docs/skills), [Plugins](https://antigravity.google/docs/plugins)
 
-> [!NOTE]
-> While reference manuals are comprehensive, standard models tend to fabricate facts to align with speculative prompts. `agy-help` prevents this through affirmative evidence anchoring.
+### Example 2: Reviewing a Plugin Manifest
+
+**Question**:
+> Can you check whether my `plugin.json` and `hooks.json` follow Antigravity's latest plugin rules?
+
+**Expected Style of Reply**:
+> Summarizes pass/fail items up front, flags concrete issues (for example, `displayName` prefixes/suffixes, `hooks.json` placed inside `hooks/` instead of the plugin root, or `SKILL.md` exceeding the 24 KB preloaded body limit), and provides copy-pasteable JSON/Markdown fixes without modifying your files.
+
+### Example 3: Diagnosing a Missing Plugin Skill
+
+**Question**:
+> I installed a plugin via CLI, but its skills and MCP tools aren't showing up. Why?
+
+**Expected Style of Reply**:
+> Runs read-only checks (`agy plugin list --json` and local config inspection), pinpoints the exact cause (such as MCP `variables` keeping the plugin disabled until configured, a directory nested deeper than `skills/<name>/SKILL.md`, or needing `/skills reload`), and gives the exact command to fix it.
+
+## Validation and Testing
+
+Run the zero-dependency Node validation suite locally:
+
+```bash
+npm test
+```
+
+Validate the plugin bundle with the Antigravity CLI before publishing:
+
+```bash
+agy plugin validate --strict .
+```
 
 ## License
 
