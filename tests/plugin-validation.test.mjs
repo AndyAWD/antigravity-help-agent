@@ -64,6 +64,7 @@ test('plugin.json conforms to official Antigravity v1 plugin schema and Marketpl
   const manifest = JSON.parse(readText('plugin.json'));
   const pkg = JSON.parse(readText('package.json'));
 
+  // Note: display_name and suggested_prompts are valid schema aliases; this bundle uses canonical camelCase keys.
   const allowedKeys = new Set([
     '$schema',
     'name',
@@ -194,21 +195,48 @@ test('agents/agy-help/agent.md uses safe frontmatter and read-only advisor guard
   assert.equal(fields.name, 'agy-help');
   assert.equal(typeof fields.description, 'string');
   assert.ok(fields.description.length >= 40);
+  assert.match(fields.description, /\bthemes\b/i, 'agent.md description must include themes');
   assert.equal(fields.mainAgent, true);
   assert.equal(fields.subagent, true);
-  assert.equal(fields.inheritMcp, true);
+  assert.equal(
+    fields.inheritMcp,
+    false,
+    'agent.md must set inheritMcp: false to enforce hard tool-layer read-only isolation'
+  );
   assert.equal(fields.inheritCustomizations, true);
   assert.equal(fields.commandExecutionPolicy, 'sandbox');
-  assert.equal(
+  assert.deepEqual(
     fields.tools,
-    undefined,
-    'agent.md must omit hardcoded tools allowlist to prevent cross-version tool-name hangs'
+    ['read_file', 'run_command', 'manage_task', 'search_web', 'send_message'],
+    'agent.md must declare the verified minimal read-only tool allowlist including run_command'
   );
+  for (const forbiddenTool of ['write_file', 'edit_file', 'find_by_name', 'grep_search', 'list_dir']) {
+    assert.equal(
+      fields.tools.includes(forbiddenTool),
+      false,
+      `agent.md tools must not include ${forbiddenTool}`
+    );
+  }
 
   assert.match(body, /唯讀/, 'agent.md must enforce read-only advisor mode');
-  assert.match(body, /skills\/agy-help\/references\/doc-sources\.md/);
-  assert.match(body, /skills\/agy-help\/references\/customization-checklist\.md/);
-  assert.match(body, /skills\/agy-help\/references\/diagnostic-commands\.md/);
+  assert.match(body, /MCP.*唯讀|唯讀.*MCP/, 'agent.md must restrict inherited MCP tools to read-only use');
+  assert.ok(
+    body.includes('inheritMcp: false'),
+    'agent.md must document inheritMcp: false hard tool-layer isolation'
+  );
+  assert.ok(body.includes('doc-sources.md'), 'agent.md must mention doc-sources.md');
+  assert.ok(body.includes('customization-checklist.md'), 'agent.md must mention customization-checklist.md');
+  assert.ok(body.includes('diagnostic-commands.md'), 'agent.md must mention diagnostic-commands.md');
+  assert.ok(body.includes('<skills>'), 'agent.md must resolve references dynamically from <skills>');
+  assert.ok(
+    body.includes('agy plugin list --json'),
+    'agent.md must document agy plugin list --json fallback for locating references'
+  );
+  assert.equal(
+    body.includes('`skills/agy-help/references/'),
+    false,
+    'agent.md must not hardcode bare workspace-relative reference paths'
+  );
 });
 
 test('agent.md and SKILL.md ban legacy three-track audit output templates and enforce plain-language answers', () => {
@@ -253,16 +281,34 @@ test('bilingual READMEs are up to date and legacy doc/ artifacts are removed', (
 
   for (const readmePath of ['README.md', 'README.zh-TW.md']) {
     const content = readText(readmePath);
-    assert.ok(content.includes('/agy-help'), `${readmePath} must document /agy-help slash command`);
+    assert.ok(
+      content.includes('/antigravity-help:agy-help'),
+      `${readmePath} must document /antigravity-help:agy-help plugin slash command`
+    );
     assert.ok(
       content.includes('agy --agent agy-help'),
       `${readmePath} must document agy --agent agy-help`
     );
-    assert.equal(
-      content.includes('/antigravity-help:agy-help'),
-      false,
-      `${readmePath} must not reference outdated /antigravity-help:agy-help command`
+    assert.ok(content.includes('themes/'), `${readmePath} must include themes/ component`);
+    assert.ok(
+      content.includes('inheritMcp: false'),
+      `${readmePath} must document inheritMcp: false tool-layer isolation`
     );
+    assert.ok(
+      content.includes('Android / iOS / iPadOS'),
+      `${readmePath} must list Android / iOS / iPadOS for Antigravity Mobile`
+    );
+    assert.ok(
+      content.includes('needs review'),
+      `${readmePath} must reflect the 1.6.2 needs review hook gate in troubleshooting example`
+    );
+    if (readmePath === 'README.zh-TW.md') {
+      assert.equal(
+        content.includes('同名技能被覆蓋'),
+        false,
+        'README.zh-TW.md must not contradict Example 1 regarding plugin skill coexistence'
+      );
+    }
     assert.doesNotMatch(
       content,
       /Positive Affirmative Protocol|正向實證三軌協議|三態閉環/i,
@@ -272,4 +318,71 @@ test('bilingual READMEs are up to date and legacy doc/ artifacts are removed', (
     assert.ok(content.includes('references/'));
     assert.ok(content.includes('plugin-validation.test.mjs'));
   }
+});
+
+test('references stay aligned with agy CLI 1.6.2 facts and valid official URLs', () => {
+  const diagnostics = readText('skills/agy-help/references/diagnostic-commands.md');
+  assert.match(
+    diagnostics,
+    /`agy version`.*不存在/,
+    'diagnostic-commands.md should explicitly warn that `agy version` does not exist'
+  );
+  assert.doesNotMatch(
+    diagnostics,
+    /^-\s+`agy version`\b/m,
+    'diagnostic-commands.md must not list `agy version` as a standalone valid command'
+  );
+  assert.doesNotMatch(
+    diagnostics,
+    /^- `agy --version`\s*\/\s*`agy version`/m,
+    'diagnostic-commands.md must not list `agy version` as a valid command'
+  );
+  assert.doesNotMatch(
+    diagnostics,
+    /(?<!AGY_)CLI_GRAPHICS/,
+    'diagnostic-commands.md must not recommend deprecated CLI_GRAPHICS without AGY_ prefix'
+  );
+  assert.ok(diagnostics.includes('agy --output-format json agents'));
+  assert.ok(diagnostics.includes('agy -p "/skills" --output-format json'));
+  assert.match(diagnostics, /operation not permitted.*不可誤判|沙盒.*operation not permitted/s);
+  assert.match(diagnostics, /config\.json.*硬編碼禁止讀取/);
+  assert.match(diagnostics, /settings\.json.*硬編碼禁止讀取/);
+  assert.match(diagnostics, /sidecar\.log.*硬編碼禁止讀取/);
+
+  const checklist = readText('skills/agy-help/references/customization-checklist.md');
+  assert.ok(checklist.includes('https://antigravity.google.com/oauth/callback'));
+  assert.equal(
+    checklist.includes('https://antigravity.google/oauth/callback'),
+    false,
+    'customization-checklist.md must not contain the wrong Remote Agents OAuth callback domain'
+  );
+  assert.ok(checklist.includes('伺服器名稱加上命名空間'));
+  assert.equal(
+    checklist.includes('工具名稱加上命名空間'),
+    false,
+    'customization-checklist.md must distinguish server namespace from tool prefix'
+  );
+  assert.ok(checklist.includes('PLUGIN_DATA'));
+  assert.ok(checklist.includes('themes/'));
+
+  const docSources = readText('skills/agy-help/references/doc-sources.md');
+  for (const requiredUrl of [
+    'https://antigravity.google/docs/dynamic-workflows',
+    'https://antigravity.google/docs/themes',
+    'https://antigravity.google/docs/gemini-api',
+    'https://antigravity.google/docs/mobile/overview',
+    'https://antigravity.google/docs/llms.txt',
+  ]) {
+    assert.ok(docSources.includes(requiredUrl), `doc-sources.md must include ${requiredUrl}`);
+  }
+  assert.doesNotMatch(
+    docSources,
+    /https:\/\/antigravity\.google\/docs\/workflows(?![a-z-])/i,
+    'doc-sources.md must not link to 404 docs/workflows'
+  );
+  assert.equal(
+    docSources.includes('(Gemini 4 Neon / Carbon / Hydrogen / Orchestrator)'),
+    false,
+    'doc-sources.md must not hardcode the incomplete legacy model list'
+  );
 });
