@@ -4,7 +4,7 @@ English | [繁體中文](README.zh-TW.md)
 
 **AGY Help Assistant** is a read-only help agent and skill plugin for the Google Antigravity (AGY) ecosystem and Customization System.
 
-It supports Google Antigravity across all surfaces—Antigravity App, Antigravity Mobile (Android / iOS), Antigravity CLI (`agy`), IDE Extensions (VS Code, JetBrains, Visual Studio, Eclipse, Android Studio, Zed, Xcode, ACP), Antigravity IDE, and the Antigravity Python SDK (`google-antigravity`)—delivering direct, plain-language answers backed by behind-the-scenes verification against official docs and local runtime state.
+It supports Google Antigravity across all surfaces—Antigravity App, Antigravity Mobile (Android / iOS / iPadOS), Antigravity CLI (`agy`), IDE Extensions (VS Code, JetBrains, Visual Studio, Eclipse, Android Studio, Zed, Xcode, ACP), Antigravity IDE, and the Antigravity Python SDK (`google-antigravity`)—delivering direct, plain-language answers backed by behind-the-scenes verification against official docs and local runtime state.
 
 ## Installation
 
@@ -18,10 +18,10 @@ agy plugin install https://github.com/AndyAWD/antigravity-help-agent
 
 1. **Answer-First, Plain-Language Responses**: Leads directly with the answer, verdict, or actionable steps in the language you asked—keeping evidence verification strictly behind the scenes instead of dumping rigid audit templates or internal jargon.
 2. **Evidence-Backed Verification**: Checks assumptions, speculative UI mockups, flags, and config syntax against local built-in manuals, live `antigravity.google` docs (`.md` mirrors and JSON APIs), official GitHub repos, and read-only CLI inspection to prevent sycophantic hallucinations.
-3. **Four Everyday Workflows**: Covers product usage Q&A, feature/UI claim verification, customization authoring and review (`plugin.json`, `SKILL.md`, `agent.md`, `rules/`, `hooks.json`, `mcp_config.json`, `sidecars/`), and local environment troubleshooting.
+3. **Four Everyday Workflows**: Covers product usage Q&A, feature/UI claim verification, customization authoring and review (`plugin.json`, `SKILL.md`, `agent.md`, `rules/`, `hooks.json`, `mcp_config.json`, `sidecars/`, `themes/`), and local environment troubleshooting.
 4. **Progressive-Disclosure Reference Architecture**: Keeps `agent.md` and `SKILL.md` concise and token-efficient while loading detailed source catalogs, schema checklists, and diagnostic commands on demand from `skills/agy-help/references/`.
-5. **Read-Only Advisor Guardrails**: Runs with `commandExecutionPolicy: sandbox` and strict read-only rules—never edits your files or runs state-changing commands, providing copy-pasteable fixes and exact commands instead.
-6. **Flexible Invocation**: Use `/agy-help` in any conversation, switch to the dedicated `agy-help` agent via `/agents` or `agy --agent agy-help`, or delegate verification tasks to it as a background subagent.
+5. **Read-Only Advisor Guardrails**: Explicitly locks `agent.md` to 5 native read-only tools (`read_file`, `run_command`, `manage_task`, `search_web`, `send_message`—omitting `write_file`/`edit_file`) and sets `inheritMcp: false` to remove `call_mcp_tool` at the tool layer (`agy 1.6.2` keeps only read-only `list_resources`/`read_resource`), paired with `commandExecutionPolicy: sandbox` and strict read-only rules.
+6. **Flexible Invocation & Built-in Complement**: Invoke `/antigravity-help:agy-help` in `agy CLI 1.6.2+` (also referenced as `/agy-help` in standalone docs), switch to the dedicated `agy-help` agent via `/agents` or `agy --agent agy-help`, or delegate verification tasks to it as a background subagent. Compared with the built-in `/antigravity-guide` and `/agy-customizations` skills, this plugin adds a locked read-only advisor boundary, anti-sycophancy verification, and local CLI troubleshooting recipes.
 
 ## Plugin Management
 
@@ -78,15 +78,17 @@ antigravity-help-agent/
 
 Once installed and enabled, trigger the assistant naturally in chat or invoke it directly:
 
-### 1. Help Assistant Skill (`/agy-help`)
+### 1. Help Assistant Skill (`/antigravity-help:agy-help`)
 
 ```text
-/agy-help
+/antigravity-help:agy-help
 ```
+
+*(Note: `agy CLI 1.2.7+ / 1.6.2` registers plugin skills with the `<plugin>:<skill>` prefix; online docs still show `/agy-help` without the prefix.)*
 
 - **When to Use**: When asking how an Antigravity feature works, checking whether a behavior or UI mockup actually exists, reviewing customization files, or troubleshooting local settings inside any active session.
 - **How It Works**:
-  1. Loads only the relevant reference file from `skills/agy-help/references/` based on your question.
+  1. Dynamically resolves and loads only the relevant reference file from the installed plugin's `references/` folder (`skills/agy-help/references/` in this repo) based on your question.
   2. Verifies against official docs (`antigravity.google` / built-in manuals) or read-only local diagnostics before answering.
   3. Responds directly with the answer, clear steps or fixes, and concise source links.
 
@@ -112,11 +114,9 @@ agy --agent agy-help
 > If two installed plugins both define a `commit` skill, will typing `/commit` show `/plugin-a:commit` and `/plugin-b:commit` for me to pick from?
 
 **Expected Style of Reply**:
-> No. Antigravity exposes plugin skills directly as `/<skill-name>` (such as `/commit`), not with a `/<plugin>:<skill>` prefix. When two skills share the same `name`, the higher-priority skill overrides the lower-priority one, so only a single `/commit` command appears in the menu.
+> In `agy CLI 1.2.7+ / 1.6.2`, yes—plugin skills are registered with their plugin prefix, so both `/plugin-a:commit` and `/plugin-b:commit` coexist in `/skills` without shadowing each other. Only standalone/built-in skills use the unprefixed `/<skill-name>` form (where higher priority overrides lower priority). Note that the online docs (`docs/slash-commands` and `docs/plugins`) currently still describe plugin skills without the `/<plugin>:<skill>` prefix.
 >
-> > "If there are naming conflicts (e.g., two skills with the same name), the higher-priority customization overrides the lower-priority one."
->
-> **Sources**: [Agent skills](https://antigravity.google/docs/skills), [Plugins](https://antigravity.google/docs/plugins)
+> **Sources**: `agy -p "/skills" --output-format json`, `agy changelog` (`1.2.7` / `1.5.17`), [Agent skills](https://antigravity.google/docs/skills), [Slash commands](https://antigravity.google/docs/slash-commands)
 
 ### Example 2: Reviewing a Plugin Manifest
 
@@ -132,7 +132,7 @@ agy --agent agy-help
 > I installed a plugin via CLI, but its skills and MCP tools aren't showing up. Why?
 
 **Expected Style of Reply**:
-> Runs read-only checks (`agy plugin list --json` and local config inspection), pinpoints the exact cause (such as MCP `variables` keeping the plugin disabled until configured, a directory nested deeper than `skills/<name>/SKILL.md`, or needing `/skills reload`), and gives the exact command to fix it.
+> Runs read-only CLI checks (`agy plugin list --json`, `agy -p "/skills" --output-format json`), pinpoints the exact cause (such as `needs setup` for unconfigured MCP `variables`, `needs review` for unreviewed `hooks.json` in `1.6.2`, a skill directory nested deeper than `skills/<name>/SKILL.md`, or needing `/skills reload`), and gives the exact command to fix it—without attempting to read protected files like `config.json`.
 
 ## Validation and Testing
 
